@@ -10,7 +10,7 @@ mobile MCP). Boot through `slimdev`; it prints the device id to target, and
   `--window` only when the user wants to watch.
 - Android boots with animations off; pass `--no-tweaks` when the test checks animations. `--webview` also disables
   ~47 apps no test needs (Assistant, YouTube, Maps…; never Play services, WebView, Chrome, Play Store); `--no-debloat`
-  when the test opens one of them. A claimed device unused for 4 h is stopped; slimdev tells you on your next call.
+  when the test opens one of them. A claimed device unused for 1 h is stopped; slimdev tells you on your next call.
 - Use only the id you were given, and name it in every command (`adb -s`, `simctl <udid>`, `maestro --device`);
   never `simctl … booted`; Gradle device tasks as `ANDROID_SERIAL=$ID ./gradlew …`. A hook refuses calls on devices other sessions hold: when refused, boot your own.
 - `slimdev down` when done (stops what you hold). `slimdev ls` shows every device and its owner.

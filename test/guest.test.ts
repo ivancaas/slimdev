@@ -81,7 +81,7 @@ describe("defaults file", () => {
     expect(setting("SLIMDEV_DASH_PORT")).toBe("9999");
     delete process.env.SLIMDEV_DASH_PORT;
     expect(setting("SLIMDEV_DASH_PORT")).toBe("7474");
-    expect(env.claimedIdleTtlMin).toBe(240);
+    expect(env.claimedIdleTtlMin).toBe(60);
   });
 });
 
@@ -104,7 +104,7 @@ describe("claimed-idle reaping", () => {
     expect(gcPlan(snap([]), { quiet: true }).map((p) => p.id)).toEqual(["emulator-5560"]);
     const s = readState();
     expect(s.claims["emulator-5560"]).toBeUndefined();
-    expect(s.reaped?.["emulator-5560"]).toMatchObject({ id: "emulator-5560", reason: "stopped after 4h unused", platform: "android" });
+    expect(s.reaped?.["emulator-5560"]).toMatchObject({ id: "emulator-5560", reason: "stopped after 1h unused", platform: "android" });
     expect(s.reaped?.["emulator-5560"].owner.key).toBe(me.key);
   });
   test("never a busy device, one used recently, or when nobody looked at what is busy", () => {

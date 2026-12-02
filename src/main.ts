@@ -245,9 +245,11 @@ function doctorChecks(): Check[] {
     + (existsSync(DEFAULTS_FILE) ? `; file ${DEFAULTS_FILE}` : "") + (bad.length ? ` — ${bad.join("; ")}` : " ok"));
   try {
     const s = readState();
-    const idle = cmd.claimedIdle(s, Math.max(60, env.inactiveMin));
+    // Warn halfway to the reap, so a forgotten claim shows up before it is stopped.
+    const warnMin = env.claimedIdleTtlMin > 0 ? Math.max(env.inactiveMin, Math.floor(env.claimedIdleTtlMin / 2)) : 60;
+    const idle = cmd.claimedIdle(s, warnMin);
     warn("general", "idle claims", !idle.length, idle.length
-      ? `${idle.map((id) => `${id} (${s.claims[id].owner.label})`).join(", ")} claimed but unused for over ${Math.max(60, env.inactiveMin)} min`
+      ? `${idle.map((id) => `${id} (${s.claims[id].owner.label})`).join(", ")} claimed but unused for over ${warnMin} min`
         + (env.claimedIdleTtlMin > 0 ? `; reaped after ${env.claimedIdleTtlMin} min` : "; set SLIMDEV_CLAIMED_IDLE_TTL_MIN to reap them")
       : "none ok");
   } catch (e) { warn("general", "state", false, (e as Error).message); }

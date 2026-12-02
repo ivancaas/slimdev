@@ -1,6 +1,6 @@
 {
   "name": "slimdev",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "description": "Low-memory iOS simulators and Android emulators, claimed per agent session, with a live dashboard.",
   "type": "module",

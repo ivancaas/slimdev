@@ -6,6 +6,11 @@ All notable changes to slimdev are listed here. The format follows
 
 ## Unreleased
 
+## 2.0.1
+
+- A claimed device nobody uses is now released and stopped after 1 hour instead of 4
+  (`SLIMDEV_CLAIMED_IDLE_TTL_MIN`, default 60). `doctor` warns about such claims halfway there.
+
 ## 2.0.0 — first public release
 
 - Slim iOS simulators (through simslim) and Android emulators (`google_atd`, headless; `google_apis`

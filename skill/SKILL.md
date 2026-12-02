@@ -147,6 +147,6 @@ Measure iOS with `simslim measure <udid>`, Android with `footprint -p <qemu pid>
 - **`not enough host memory`** (exit 3): stop idle devices (`slimdev ls`, `slimdev down`), or tell the
   user; `--ignore-memory` only when they agree.
 - **A device you hold shows `INACTIVE`**: you forgot it — `slimdev down <id>`. After
-  `SLIMDEV_CLAIMED_IDLE_TTL_MIN` (240 = 4 h; 0 = never) with no command naming it, gc releases and
-  stops it; your next device command then says so once ("emulator-5556 was stopped after 4h
+  `SLIMDEV_CLAIMED_IDLE_TTL_MIN` (60 = 1 h; 0 = never) with no command naming it, gc releases and
+  stops it; your next device command then says so once ("emulator-5556 was stopped after 1h
   unused…"). Boot a new one; a device a running process uses is never stopped.

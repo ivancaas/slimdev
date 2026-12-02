@@ -137,7 +137,7 @@ changed and where they came from. The most useful:
 | Setting | Default | |
 |---|---|---|
 | `SLIMDEV_IDLE_TTL_MIN` | 15 | stop unclaimed devices idle this long |
-| `SLIMDEV_CLAIMED_IDLE_TTL_MIN` | 240 | release and stop claimed devices nobody used this long (0 = never) |
+| `SLIMDEV_CLAIMED_IDLE_TTL_MIN` | 60 | release and stop claimed devices nobody used this long (0 = never) |
 | `SLIMDEV_IOS_DEVICE` | `iPhone 17` | simulator device type |
 | `SLIMDEV_NO_APP` | — | `1`: never start the menu-bar app (CI) |
 

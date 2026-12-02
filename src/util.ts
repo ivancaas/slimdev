@@ -49,7 +49,7 @@ export const SETTINGS: { key: string; def: string; about: string }[] = [
   { key: "SLIMDEV_MIN_FREE_GB", def: "6", about: "refuse a boot with less free disk (GB); 0 = off" },
   { key: "SLIMDEV_MEM_CHECK", def: "1", about: "check host memory before a boot; 0 = off" },
   { key: "SLIMDEV_IDLE_TTL_MIN", def: "15", about: "minutes an unclaimed device slimdev started may sit idle before gc stops it" },
-  { key: "SLIMDEV_CLAIMED_IDLE_TTL_MIN", def: "240", about: "minutes a claimed device may go unused before gc releases and stops it; 0 = never" },
+  { key: "SLIMDEV_CLAIMED_IDLE_TTL_MIN", def: "60", about: "minutes a claimed device may go unused before gc releases and stops it; 0 = never" },
   { key: "SLIMDEV_INACTIVE_MIN", def: "10", about: "minutes without use before a device is flagged inactive" },
   { key: "SLIMDEV_CPU_WATCHDOG_PCT", def: "50", about: "dashboard exits above this % of a core for 5 min with no screen open; 0 = off" },
   { key: "SLIMDEV_DASH_PORT", def: "7474", about: "dashboard port" },

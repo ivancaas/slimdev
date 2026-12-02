@@ -8,7 +8,7 @@ mobile MCP). Boot through `slimdev`; it prints the device id to target.
   on Google's WebView or Play services; `--window` only when the user wants to watch.
 - Android boots with animations off; pass `--no-tweaks` when the test checks animations. `--webview` also disables
   ~47 apps no test needs (Assistant, YouTube, Maps…; never Play services, WebView, Chrome, Play Store); `--no-debloat`
-  when the test opens one of them. A claimed device unused for 4 h is stopped; slimdev tells you on your next call.
+  when the test opens one of them. A claimed device unused for 1 h is stopped; slimdev tells you on your next call.
 - One device per parallel agent; `slimdev down <id>` what you booted. Never stop devices you did not start.
 - Flags, what breaks, troubleshooting: the `slim-devices` skill.
 
