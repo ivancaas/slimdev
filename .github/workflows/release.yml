@@ -19,6 +19,7 @@ jobs:
         run: |
           v="$(node -p 'require("./package.json").version')"
           [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME but package.json says $v"; exit 1; }
+      - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: scripts/package.sh
       - name: Publish
