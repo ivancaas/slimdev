@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>slimdev</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #14171c; --muted: #667085; --line: #e4e7ec;
+    --screen: #0b0d10; --you: #12b76a; --agent: #f79009; --idle: #98a2b3; --danger: #d92d20;
+    --accent: #2e6be6; --chip: #eef1f5; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e1116; --panel: #161b22; --ink: #e6edf3; --muted: #8b949e; --line: #262c36;
+      --screen: #000; --chip: #202733; --shadow: none; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { position: sticky; top: 0; z-index: 5; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+    padding: 12px 20px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  h1 { font-size: 17px; margin: 0; letter-spacing: -.01em; }
+  h1 span { color: var(--muted); font-weight: 500; }
+  .stats { display: flex; gap: 8px; flex-wrap: wrap; }
+  .stat { background: var(--chip); border-radius: 999px; padding: 3px 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .stat b { color: var(--ink); font-weight: 600; }
+  .spacer { flex: 1; }
+  .tools { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+  button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px;
+    padding: 5px 10px; cursor: pointer; box-shadow: var(--shadow); }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button.primary { background: var(--accent); color: #fff; border-color: transparent; }
+  button.danger { color: var(--danger); }
+  button[disabled] { opacity: .5; cursor: default; }
+  label.toggle { color: var(--muted); display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  main { padding: 20px; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); align-items: start; }
+  .empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 80px 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+  .card.mine { border-color: color-mix(in srgb, var(--you) 55%, var(--line)); }
+  .card.inactive { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); }
+  .card.inactive .screen { opacity: .5; }
+  .flag { font-size: 11px; font-weight: 600; color: #fff; background: var(--danger); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .flag[hidden] { display: none; }
+  .meta .used.busy { color: var(--you); }
+  .top { display: flex; align-items: center; gap: 8px; padding: 10px 12px 8px; }
+  .plat { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip { margin-left: auto; font-size: 11px; background: var(--chip); color: var(--muted); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .chip.stock { background: color-mix(in srgb, var(--agent) 18%, var(--chip)); color: var(--ink); }
+  /* An explicit width: WebKit derives aspect-ratio height from the stretched width *including*
+     the side margins, which made every screen ~10% too tall and cropped its bottom edge. */
+  .screen { position: relative; margin: 0 12px; width: calc(100% - 24px); align-self: center; background: var(--screen); border-radius: 18px; aspect-ratio: 9 / 19.5; overflow: hidden; touch-action: none; user-select: none; }
+  .screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .screen canvas[hidden] { display: none; }
+  .screen.live { cursor: crosshair; }
+  .screen.live:focus { outline: 2px solid var(--you); outline-offset: 2px; }
+  .veil { position: absolute; inset: auto 0 0 0; padding: 8px 10px; font-size: 12px; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.75)); pointer-events: none; }
+  .veil:empty { display: none; }
+  .fps { position: absolute; top: 8px; right: 10px; font-size: 10px; color: rgba(255,255,255,.55); font-variant-numeric: tabular-nums; pointer-events: none; }
+  .keys { display: flex; justify-content: center; gap: 6px; padding: 8px 12px 0; }
+  .keys[hidden] { display: none; }
+  .keys button { padding: 2px 10px; font-size: 12px; }
+  .who { display: flex; align-items: center; gap: 8px; padding: 10px 12px 2px; min-height: 30px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--idle); flex: none; }
+  .dot.you { background: var(--you); } .dot.agent { background: var(--agent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--agent) 25%, transparent); }
+  .who .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who .since { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .meta { display: flex; gap: 10px; flex-wrap: wrap; padding: 2px 12px 8px; color: var(--muted); font-size: 12px; }
+  .meta code { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; cursor: copy; }
+  .meta code:hover { color: var(--ink); }
+  .actions { display: flex; gap: 6px; padding: 0 12px 12px; flex-wrap: wrap; }
+  .stat.ok b { color: var(--you); } .stat.warn b { color: var(--agent); } .stat.bad b { color: var(--danger); }
+  .meta .disk[hidden] { display: none; }
+  dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); padding: 0;
+    width: min(620px, calc(100vw - 40px)); max-height: calc(100vh - 60px); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+  dialog::backdrop { background: rgba(0,0,0,.35); }
+  dialog .head { display: flex; align-items: baseline; gap: 10px; padding: 14px 16px 6px; }
+  dialog h2 { font-size: 15px; margin: 0; }
+  dialog .sub { color: var(--muted); font-size: 12px; }
+  dialog .body { padding: 6px 16px 10px; overflow: auto; max-height: calc(100vh - 200px); }
+  dialog .foot { display: flex; gap: 8px; justify-content: flex-end; align-items: center; padding: 10px 16px 14px; border-top: 1px solid var(--line); }
+  dialog .foot .note { margin-right: auto; color: var(--muted); font-size: 12px; }
+  table.procs { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+  table.procs th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px 6px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+  table.procs td { padding: 3px 6px; border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+  table.procs td.n, table.procs th.n { text-align: right; white-space: nowrap; }
+  table.procs td.cmd { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+  .bar { height: 4px; border-radius: 2px; background: var(--accent); opacity: .55; min-width: 1px; }
+  .cats label { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .cats label.off { cursor: default; opacity: .55; }
+  .cats .what { color: var(--muted); font-size: 12px; grid-column: 2 / 4; }
+  .cats .size { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .stored { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>slimdev <span>devices</span></h1>
+  <div class="stats" id="stats"></div>
+  <div class="spacer"></div>
+  <div class="tools">
+    <label class="toggle"><input type="checkbox" id="onlySlim"> slim only</label>
+    <button data-up="ios" title="Slim iPhone simulator, claimed by you">+ iPhone</button>
+    <button data-up="android" title="google_atd: lightest, but draws no frames">+ Android</button>
+    <button data-up="android-webview" title="google_apis: Google WebView, Play services, and a picture">+ Android WebView</button>
+    <button id="simslim" hidden title="Open SimSlim.app to clone, rename, erase or delete simulators. It does not know about slimdev claims: check who holds a device first.">SimSlim ↗</button>
+  </div>
+</header>
+<main id="grid"><div class="empty">Loading…</div></main>
+<div class="toast" id="toast"></div>
+<dialog id="dlg"><div class="head"><h2></h2><span class="sub"></span></div><div class="body"></div><div class="foot"></div></dialog>
+<script>
+const TOKEN = "__SLIMDEV_TOKEN__";
+const $ = (s, el = document) => el.querySelector(s);
+const grid = $("#grid");
+const cards = new Map();
+let me = null;
+let inactiveMin = 10;
+const isInactive = (d) => !d.busy && !d.stopping && !!d.lastUsed && Date.now() - Date.parse(d.lastUsed) > inactiveMin * 60_000;
+
+function toast(text) {
+  const t = $("#toast"); t.textContent = text; t.classList.add("show");
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 2600);
+}
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "x-slimdev-token": TOKEN, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+const ago = (iso) => {
+  if (!iso) return "";
+  const s = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
+  return s < 60 ? `${s}s` : s < 3600 ? `${Math.round(s / 60)}m` : `${Math.floor(s / 3600)}h ${Math.round((s % 3600) / 60)}m`;
+};
+const gb = (mb) => mb ? `${(mb / 1024).toFixed(2)} GB` : "…";
+const bytes = (n) => n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${Math.round(n / 1e6)} MB` : n >= 1e3 ? `${Math.round(n / 1e3)} KB` : `${n || 0} B`;
+const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+
+// ------------------------------------------------------------ cards
+
+function ownerOf(d) {
+  if (d.claim) {
+    const mine = d.claim.owner.key === me.key;
+    return { cls: mine ? "you" : "agent", label: mine ? "You" : d.claim.owner.label, since: ago(d.claim.since), mine, other: !mine };
+  }
+  if (d.stopping) return { cls: "", label: "Stopping…", since: "" };
+  if (d.managed) return { cls: "", label: "Idle", since: ago(d.idleSince || d.startedAt) };
+  return { cls: "", label: d.slim ? "Unclaimed · not started by slimdev" : "Unclaimed", since: "" };
+}
+
+function makeCard(d) {
+  const el = document.createElement("article");
+  el.className = "card";
+  el.innerHTML = `
+    <div class="top"><span class="plat"></span><span class="name"></span><span class="flag" hidden></span><span class="chip"></span></div>
+    <div class="screen" tabindex="-1"><canvas class="gl" hidden></canvas><canvas class="bmp" hidden></canvas><canvas class="vid" hidden></canvas><span class="fps"></span><div class="veil"></div></div>
+    <div class="keys" hidden><button data-b="back" data-p="android" title="Back">◀</button><button data-b="home" title="Home">●</button><button data-b="recents" data-p="android" title="Recents">■</button><button data-b="lock" data-p="ios" title="Lock">⏻</button></div>
+    <div class="who"><span class="dot"></span><span class="label"></span><span class="since"></span></div>
+    <div class="meta"><code class="id" title="Copy id"></code><span class="mem" title="Memory footprint on this Mac"></span><span class="disk" title="Size on disk"></span><span class="used" title="Last sign of use: a running process naming the device, an agent or slimdev command, dashboard input, a claim, or the boot"></span><span class="info"></span></div>
+    <div class="actions"></div>`;
+  const c = { el, d, ws: null, visible: false, frames: 0, notice: "" };
+  $(".id", el).onclick = () => { navigator.clipboard.writeText(c.d.id); toast("Copied " + c.d.id); };
+  el.querySelectorAll(".keys button").forEach((b) => b.onclick = () => sendInput(c, { t: "button", name: b.dataset.b }));
+  wireInput(c);
+  cards.set(d.id, c);
+  observer.observe(el);
+  return c;
+}
+
+function button(label, cls, fn) {
+  const b = document.createElement("button");
+  b.textContent = label; if (cls) b.className = cls;
+  b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { toast(e.message); } finally { b.disabled = false; refresh(); } };
+  return b;
+}
+
+function updateCard(c, d) {
+  c.d = d;
+  const o = ownerOf(d);
+  const el = c.el;
+  el.classList.toggle("mine", !!o.mine);
+  $(".plat", el).textContent = d.platform === "ios" ? "iOS" : "Android";
+  $(".name", el).textContent = d.name;
+  const chip = $(".chip", el);
+  chip.textContent = d.profile + (d.os && d.platform === "ios" ? ` · ${d.os.replace("iOS ", "")}` : "");
+  chip.className = "chip" + (d.slim ? "" : " stock");
+  chip.title = d.slim ? "" : "Not a slim device: full memory cost";
+  $(".dot", el).className = "dot " + o.cls;
+  $(".label", el).textContent = o.label;
+  $(".label", el).title = d.claim ? `${d.claim.owner.label}\n${d.claim.owner.cwd}\n${d.claim.owner.key}` : "";
+  $(".since", el).textContent = o.since;
+  $(".id", el).textContent = d.id.length > 20 ? d.id.slice(0, 8) + "…" : d.id;
+  $(".mem", el).textContent = gb(d.memMb);
+  $(".disk", el).hidden = !d.diskBytes;
+  $(".disk", el).textContent = d.diskBytes ? `${bytes(d.diskBytes)} disk` : "";
+  $(".info", el).textContent = d.slimInfo || "";
+  const inactive = isInactive(d);
+  el.classList.toggle("inactive", inactive);
+  const flag = $(".flag", el);
+  flag.hidden = !inactive;
+  flag.textContent = inactive ? `Inactive ${ago(d.lastUsed)}` : "";
+  flag.title = inactive ? `No sign of use for more than ${inactiveMin} min (SLIMDEV_INACTIVE_MIN). Stop it to free ${gb(d.memMb)}.` : "";
+  const used = $(".used", el);
+  used.textContent = d.busy ? "in use now" : d.lastUsed ? `used ${ago(d.lastUsed)} ago` : "";
+  used.classList.toggle("busy", !!d.busy);
+  const drivable = !!o.mine;
+  $(".keys", el).hidden = !drivable;
+  el.querySelectorAll(".keys [data-p]").forEach((b) => b.hidden = b.dataset.p !== d.platform);
+  const screen = $(".screen", el);
+  screen.classList.toggle("live", drivable);
+  screen.tabIndex = drivable ? 0 : -1;
+  const veil = c.notice || (o.other ? `${o.label} is driving · watch only` : "");
+  $(".veil", el).textContent = veil;
+
+  const acts = $(".actions", el);
+  acts.replaceChildren();
+  if (o.other) acts.append(button("Take over", "", async () => {
+    if (!confirm(`Take ${d.name} from ${o.label}?\nThat session will be refused the next time it touches this device.`)) return;
+    await api(`/api/devices/${encodeURIComponent(d.id)}/takeover`, {});
+  }));
+  else if (o.mine) acts.append(button("Release", "", () => api(`/api/devices/${encodeURIComponent(d.id)}/release`, {})));
+  else if (!d.stopping) acts.append(button("Take control", "primary", () => api(`/api/devices/${encodeURIComponent(d.id)}/claim`, {})));
+  if (!d.stopping) acts.append(button("Stop", "danger", async () => {
+    if (o.other && !confirm(`${o.label} holds ${d.name}. Stop it anyway?`)) return;
+    if (!o.other && !d.managed && !confirm(`${d.name} was not started by slimdev${d.slim ? "" : " (it may be Android Studio's or Xcode's)"}. Stop it anyway?`)) return;
+    await api(`/api/devices/${encodeURIComponent(d.id)}/stop`, {});
+  }));
+  acts.append(button("Processes", "", () => showProcesses(d)));
+  if (d.platform === "ios" && !o.other && !d.stopping) acts.append(button("Clean disk…", "", () => showDiskPlan(d)));
+}
+
+// ------------------------------------------------------------ dialogs: processes, disk cleanup
+
+const dlg = $("#dlg");
+function openDialog(title, sub) {
+  $("h2", dlg).textContent = title; $(".sub", dlg).textContent = sub;
+  $(".body", dlg).innerHTML = `<p class="sub">Loading…</p>`; $(".foot", dlg).replaceChildren();
+  if (!dlg.open) dlg.showModal();
+}
+const closeButton = (label = "Close") => { const b = document.createElement("button"); b.textContent = label; b.onclick = () => dlg.close(); return b; };
+dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); }); // a click on the backdrop
+
+async function showProcesses(d) {
+  openDialog(`${d.name} · processes`, d.platform === "ios" ? "by memory footprint" : "guest processes by resident memory");
+  const load = async () => {
+    try {
+      const r = await api(`/api/devices/${encodeURIComponent(d.id)}/procs`);
+      const max = r.processes[0]?.bytes || 1;
+      $(".body", dlg).innerHTML = `<table class="procs"><thead><tr><th>Process</th><th class="n">Memory</th><th></th><th class="n">CPU</th><th class="n">PID</th></tr></thead><tbody>${
+        r.processes.map((p) => `<tr><td class="cmd">${esc(p.command.split("/").pop())}</td><td class="n">${bytes(p.bytes)}</td><td style="width:22%"><div class="bar" style="width:${(100 * p.bytes / max).toFixed(1)}%"></div></td><td class="n">${p.cpu.toFixed(1)}%</td><td class="n">${p.pid}</td></tr>`).join("")
+      }</tbody></table>`;
+      $(".foot .note", dlg).textContent = r.metric === "footprint"
+        ? `${r.count} processes · ${bytes(r.totalBytes)} total`
+        : `${r.count} processes · RSS counts shared pages in each process, so it does not add up to the host cost`;
+    } catch (e) { $(".body", dlg).innerHTML = `<p class="sub">${esc(e.message)}</p>`; }
+  };
+  const note = document.createElement("span"); note.className = "note";
+  const again = document.createElement("button"); again.textContent = "Refresh"; again.onclick = load;
+  $(".foot", dlg).append(note, again, closeButton());
+  await load();
+}
+
+async function showDiskPlan(d) {
+  openDialog(`${d.name} · clean disk`, "nothing is deleted until you confirm");
+  const note = document.createElement("span"); note.className = "note";
+  $(".foot", dlg).append(note, closeButton("Cancel"));
+  let plan;
+  try { plan = await api(`/api/devices/${encodeURIComponent(d.id)}/diskplan`); }
+  catch (e) { $(".body", dlg).innerHTML = `<p class="sub">${esc(e.message)}</p>`; return; }
+  $(".body", dlg).innerHTML = `<div class="cats">${plan.categories.map((c) => `
+    <label class="${c.canClean ? "" : "off"}" title="${esc(c.recovery)}">
+      <input type="checkbox" value="${esc(c.id)}" ${c.canClean ? "" : "disabled"} ${c.canClean && c.defaultSelected && c.bytes > 0 ? "checked" : ""}>
+      <span>${esc(c.name)} <span class="sub">· ${esc(c.risk)}</span></span><span class="size">${bytes(c.bytes)}</span>
+      <span class="what">${esc(c.description)} ${esc(c.downside)}</span>
+    </label>`).join("")}</div>
+    <div class="stored">Kept, never cleaned: ${plan.storage.map((st) => `${esc(st.name)} ${bytes(st.bytes)}`).join(" · ")}. Total on disk ${bytes(plan.totalBytes)}.</div>`;
+  const go = document.createElement("button"); go.className = "danger";
+  const picked = () => [...dlg.querySelectorAll(".cats input:checked")].map((i) => i.value);
+  const sync = () => {
+    const sum = plan.categories.filter((c) => picked().includes(c.id)).reduce((n, c) => n + c.bytes, 0);
+    go.textContent = `Delete ${bytes(sum)}`; go.disabled = !picked().length;
+  };
+  dlg.querySelectorAll(".cats input").forEach((i) => i.onchange = sync); sync();
+  note.textContent = "The simulator shuts down and boots again (~30 s).";
+  go.onclick = async () => {
+    go.disabled = true; go.textContent = "Cleaning…";
+    dlg.querySelectorAll(".cats input").forEach((i) => i.disabled = true);
+    try {
+      const r = await api(`/api/devices/${encodeURIComponent(d.id)}/diskclean`, { categories: picked() });
+      dlg.close(); toast(`${d.name}: reclaimed ${bytes(r.reclaimedBytes)}`);
+    } catch (e) { note.textContent = e.message; go.textContent = "Failed"; }
+    refresh();
+  };
+  $(".foot", dlg).append(go);
+}
+
+// ------------------------------------------------------------ streams
+//
+// Cost control, in order of what it saves:
+//  - a hidden or minimized window streams nothing (the Slimdev app also calls slimdevSetActive);
+//  - cards scrolled out of view stream nothing;
+//  - the grid runs at 5 fps, and only the card under the pointer (or focused, or mid-touch) at 30;
+//  - Android RGB goes straight into a WebGL texture: no per-pixel JavaScript;
+//  - iOS JPEGs decode off the main thread at the card's size (createImageBitmap), and a frame
+//    that arrives mid-decode replaces the queued one instead of piling up.
+
+const GRID_FPS = 5, FULL_FPS = 30;
+let pageActive = document.visibilityState === "visible";
+
+function setActive(on) {
+  if (pageActive === on) return;
+  pageActive = on;
+  for (const c of cards.values()) on && c.visible ? connect(c) : disconnect(c);
+}
+window.slimdevSetActive = setActive;
+document.addEventListener("visibilitychange", () => setActive(document.visibilityState === "visible"));
+
+const observer = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    const c = [...cards.values()].find((x) => x.el === e.target);
+    if (!c) continue;
+    c.visible = e.isIntersecting;
+    c.visible && pageActive ? connect(c) : disconnect(c);
+  }
+}, { rootMargin: "200px" });
+
+const wantedFps = (c) => (c.hot || c.touching ? FULL_FPS : GRID_FPS);
+function sendRate(c) {
+  const fps = wantedFps(c);
+  if (c.ws && c.ws.readyState === 1 && c.sentFps !== fps) { c.sentFps = fps; c.ws.send(JSON.stringify({ t: "rate", fps })); }
+}
+
+// iOS over H.264, decoded by the hardware through WebCodecs, when this engine can; else MJPEG.
+const h264Ready = (async () => {
+  try {
+    if (!("VideoDecoder" in window)) return false;
+    return (await VideoDecoder.isConfigSupported({ codec: "avc1.640033", optimizeForLatency: true })).supported === true;
+  } catch { return false; }
+})();
+
+async function connect(c) {
+  if (c.ws) return;
+  const codec = c.d.platform === "ios" && !c.noH264 && (await h264Ready) ? "h264" : "mjpeg";
+  if (c.ws || !c.visible || !pageActive) return;
+  const ws = new WebSocket(`ws://${location.host}/ws/${encodeURIComponent(c.d.id)}?token=${TOKEN}&codec=${codec}`);
+  ws.binaryType = "arraybuffer";
+  c.ws = ws;
+  c.sentFps = GRID_FPS;
+  ws.onopen = () => sendRate(c);
+  ws.onmessage = (ev) => {
+    if (typeof ev.data === "string") {
+      const m = JSON.parse(ev.data);
+      if (m.t === "notice") { c.notice = m.text; $(".veil", c.el).textContent = m.text; }
+      return;
+    }
+    draw(c, ev.data);
+  };
+  ws.onclose = () => { if (c.ws === ws) { c.ws = null; if (c.visible && pageActive && cards.has(c.d.id)) setTimeout(() => connect(c), 2000); } };
+}
+function disconnect(c) {
+  if (c.ws) { const ws = c.ws; c.ws = null; ws.close(); }
+  closeDecoder(c);
+}
+
+function fit(c, fw, fh) {
+  c.fw = fw; c.fh = fh;
+  if (fw && fh && c.aspect !== fw / fh) { c.aspect = fw / fh; $(".screen", c.el).style.aspectRatio = `${fw} / ${fh}`; }
+}
+function show(c, which) { for (const k of ["gl", "bmp", "vid"]) $("." + k, c.el).hidden = which !== k; }
+
+function draw(c, buf) {
+  const dv = new DataView(buf), kind = dv.getUint8(0), w = dv.getUint16(1), h = dv.getUint16(3);
+  c.frames++;
+  if (kind === 1) return drawRgb(c, new Uint8Array(buf, 5), w, h);
+  if (kind >= 4) { c.frames--; return h264(c, kind, new Uint8Array(buf, 5)); }
+  // JPEG (iOS) or PNG (adb screenshots): one decode in flight, the newest frame waits.
+  c.nextImage = { buf, kind };
+  if (!c.decoding) decodeNext(c);
+}
+
+async function decodeNext(c) {
+  const job = c.nextImage;
+  if (!job) return;
+  c.nextImage = null;
+  c.decoding = true;
+  try {
+    const blob = new Blob([new Uint8Array(job.buf, 5)], { type: job.kind === 2 ? "image/jpeg" : "image/png" });
+    const screen = $(".screen", c.el);
+    const target = Math.max(1, Math.round(screen.clientWidth * devicePixelRatio));
+    const probe = c.fw ? {} : null; // first frame: decode full size once to learn the aspect
+    const bmp = await createImageBitmap(blob, probe ? {} : { resizeWidth: target, resizeQuality: "medium" });
+    if (probe) fit(c, bmp.width, bmp.height);
+    const canvas = $(".bmp", c.el);
+    show(c, "bmp");
+    c.bmpCtx ??= canvas.getContext("bitmaprenderer");
+    if (canvas.width !== bmp.width || canvas.height !== bmp.height) { canvas.width = bmp.width; canvas.height = bmp.height; }
+    c.bmpCtx.transferFromImageBitmap(bmp);
+  } catch { /* a corrupt frame: the next one will do */ }
+  c.decoding = false;
+  if (c.nextImage) decodeNext(c);
+}
+
+// ------------------------------------------------------------ H.264 (iOS)
+//
+// Every chunk is decoded (a delta frame cannot be skipped), in hardware; only drawing is paced.
+// The newest undrawn frame is held, so a burst that stops mid-interval still ends on its last
+// picture. Any decoder failure falls back to MJPEG for this card.
+
+function closeDecoder(c) {
+  if (c.pendingFrame) { c.pendingFrame.close(); c.pendingFrame = null; }
+  if (c.decoder && c.decoder.state !== "closed") c.decoder.close();
+  c.decoder = null;
+}
+
+function h264(c, kind, data) {
+  if (kind === 4) { // avcC description: (re)configure
+    closeDecoder(c);
+    const hex = (b) => b.toString(16).padStart(2, "0");
+    const codec = `avc1.${hex(data[1])}${hex(data[2])}${hex(data[3])}`;
+    c.decoder = new VideoDecoder({ output: (f) => onVideoFrame(c, f), error: () => fallbackToMjpeg(c) });
+    try { c.decoder.configure({ codec, description: data.slice(), optimizeForLatency: true }); }
+    catch { return fallbackToMjpeg(c); }
+    c.needKey = true; c.ts = 0;
+    return;
+  }
+  if (!c.decoder || c.decoder.state !== "configured") return;
+  const key = kind === 5;
+  if (c.needKey && !key) return;
+  c.needKey = false;
+  c.ts += 16_667;
+  try { c.decoder.decode(new EncodedVideoChunk({ type: key ? "key" : "delta", timestamp: c.ts, data })); }
+  catch { fallbackToMjpeg(c); }
+}
+
+function onVideoFrame(c, frame) {
+  c.frames++;
+  if (c.pendingFrame) c.pendingFrame.close();
+  c.pendingFrame = frame;
+  const due = (c.lastDraw || 0) + 1000 / wantedFps(c) - performance.now();
+  if (due <= 0) drawVideoFrame(c);
+  else if (!c.drawTimer) c.drawTimer = setTimeout(() => { c.drawTimer = null; drawVideoFrame(c); }, due);
+}
+
+function drawVideoFrame(c) {
+  const frame = c.pendingFrame;
+  if (!frame) return;
+  c.pendingFrame = null;
+  c.lastDraw = performance.now();
+  const fw = frame.displayWidth, fh = frame.displayHeight;
+  if (c.fw !== fw || c.fh !== fh) fit(c, fw, fh);
+  const canvas = $(".vid", c.el);
+  show(c, "vid");
+  // Draw at the card's size, not the simulator's: the GPU scales, and the canvas stays small.
+  const W = Math.max(1, Math.round($(".screen", c.el).clientWidth * devicePixelRatio)), H = Math.round((W * fh) / fw);
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+  (c.vidCtx ??= canvas.getContext("2d")).drawImage(frame, 0, 0, W, H);
+  frame.close();
+}
+
+function fallbackToMjpeg(c) {
+  if (c.noH264) return;
+  c.noH264 = true;
+  closeDecoder(c);
+  disconnect(c);
+  if (c.visible && pageActive) connect(c);
+}
+
+function drawRgb(c, rgb, w, h) {
+  if (c.fw !== w || c.fh !== h) fit(c, w, h);
+  const canvas = $(".gl", c.el);
+  show(c, "gl");
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const gl = c.gl ?? (c.gl = initGl(canvas));
+  if (!gl) return drawRgb2d(c, canvas, rgb, w, h);
+  gl.viewport(0, 0, w, h);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, w, h, 0, gl.RGB, gl.UNSIGNED_BYTE, rgb);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+function initGl(canvas) {
+  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, preserveDrawingBuffer: false });
+  if (!gl) return null;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, "attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x * .5 + .5, .5 - p.y * .5); gl_Position = vec4(p, 0., 1.); }"));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, "precision mediump float; varying vec2 uv; uniform sampler2D t; void main(){ gl_FragColor = texture2D(t, uv); }"));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, "p");
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); // RGB rows are not 4-byte aligned
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  return gl;
+}
+
+/** No WebGL (rare): the old per-pixel path, on a separate 2D canvas. */
+function drawRgb2d(c, glCanvas, rgb, w, h) {
+  let canvas = c.canvas2d;
+  if (!canvas) { canvas = c.canvas2d = document.createElement("canvas"); canvas.className = "gl"; glCanvas.replaceWith(canvas); }
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; c.image = null; }
+  const ctx = canvas.getContext("2d");
+  c.image ??= ctx.createImageData(w, h);
+  const px = c.image.data;
+  for (let i = 0, j = 0; j < rgb.length; i += 4, j += 3) { px[i] = rgb[j]; px[i + 1] = rgb[j + 1]; px[i + 2] = rgb[j + 2]; px[i + 3] = 255; }
+  ctx.putImageData(c.image, 0, 0);
+}
+
+setInterval(() => { for (const c of cards.values()) { $(".fps", c.el).textContent = c.ws && c.frames ? `${c.frames} fps` : ""; c.frames = 0; } }, 1000);
+
+// ------------------------------------------------------------ input (when the device is yours)
+
+function sendInput(c, msg) { if (c.ws && c.ws.readyState === 1) c.ws.send(JSON.stringify(msg)); }
+
+function wireInput(c) {
+  const screen = $(".screen", c.el);
+  // Full frame rate only for the card you are looking at.
+  const heat = (on) => { c.hot = on; sendRate(c); };
+  screen.addEventListener("pointerenter", () => heat(true));
+  screen.addEventListener("pointerleave", () => heat(document.activeElement === screen));
+  screen.addEventListener("focus", () => heat(true));
+  screen.addEventListener("blur", () => heat(false));
+  const pos = (ev) => {
+    const r = screen.getBoundingClientRect();
+    // The frame is letterboxed inside the screen box (object-fit: contain).
+    const iw = c.fw || 9, ih = c.fh || 19.5;
+    const scale = Math.min(r.width / iw, r.height / ih), dw = iw * scale, dh = ih * scale;
+    const x = (ev.clientX - r.left - (r.width - dw) / 2) / dw, y = (ev.clientY - r.top - (r.height - dh) / 2) / dh;
+    return { x: Math.min(1, Math.max(0, x)), y: Math.min(1, Math.max(0, y)) };
+  };
+  let down = false, pending = null;
+  const live = () => screen.classList.contains("live");
+  screen.addEventListener("pointerdown", (ev) => {
+    if (!live()) return;
+    down = true; c.touching = true; sendRate(c); screen.setPointerCapture(ev.pointerId); screen.focus();
+    sendInput(c, { t: "touch", down: true, ...pos(ev) });
+  });
+  screen.addEventListener("pointermove", (ev) => {
+    if (!down) return;
+    if (!pending) requestAnimationFrame(() => { if (pending) sendInput(c, pending); pending = null; });
+    pending = { t: "touch", down: true, ...pos(ev) };
+  });
+  const up = (ev) => { if (!down) return; down = false; c.touching = false; sendRate(c); pending = null; sendInput(c, { t: "touch", down: false, ...pos(ev) }); };
+  screen.addEventListener("pointerup", up);
+  screen.addEventListener("pointercancel", up);
+  const key = (phase) => (ev) => {
+    if (!live() || ev.metaKey || ev.ctrlKey) return;
+    ev.preventDefault();
+    sendInput(c, { t: "key", key: ev.key, code: ev.code, phase });
+  };
+  screen.addEventListener("keydown", key("down"));
+  screen.addEventListener("keyup", key("up"));
+}
+
+// ------------------------------------------------------------ polling
+
+async function refresh() {
+  let data;
+  try { data = await api("/api/devices"); } catch (e) { $("#stats").innerHTML = `<span class="stat">dashboard offline: ${esc(e.message)}</span>`; return; }
+  me = data.me;
+  inactiveMin = data.inactiveMin ?? inactiveMin;
+  const onlySlim = $("#onlySlim").checked;
+  const platform = new URLSearchParams(location.search).get("platform"); // ?platform=ios|android
+  const list = data.devices.filter((d) => (!onlySlim || d.slim) && (!platform || d.platform === platform));
+  const seen = new Set(list.map((d) => d.id));
+  for (const [id, c] of cards) if (!seen.has(id)) { disconnect(c); clearTimeout(c.drawTimer); observer.unobserve(c.el); c.el.remove(); cards.delete(id); }
+  const empty = $(".empty", grid);
+  if (!list.length) { if (!empty) grid.innerHTML = `<div class="empty">No booted simulators or emulators. Boot one above, or run <code>slimdev ios up</code>.</div>`; }
+  else if (empty) empty.remove();
+  list.sort((a, b) => (a.platform + a.name).localeCompare(b.platform + b.name));
+  for (const d of list) { const c = cards.get(d.id) ?? makeCard(d); updateCard(c, d); grid.append(c.el); }
+
+  const total = data.devices.reduce((n, d) => n + (d.memMb || 0), 0);
+  const diskTotal = data.devices.reduce((n, d) => n + (d.diskBytes || 0), 0);
+  const ios = data.devices.filter((d) => d.platform === "ios").length;
+  const free = data.hostFreePct, pressure = free >= 40 ? "ok" : free >= 20 ? "warn" : "bad";
+  const agents = new Set(data.devices.filter((d) => d.claim && d.claim.owner.key !== me.key).map((d) => d.claim.owner.key)).size;
+  const stock = data.devices.filter((d) => !d.slim).length;
+  const idle = data.devices.filter(isInactive);
+  const idleMb = idle.reduce((n, d) => n + (d.memMb || 0), 0);
+  $("#stats").innerHTML = [
+    idle.length ? `<span class="stat bad" title="No sign of use for more than ${inactiveMin} min"><b>${idle.length}</b> inactive${idleMb ? ` · ${(idleMb / 1024).toFixed(1)} GB` : ""}</span>` : "",
+    `<span class="stat" title="${ios} iOS · ${data.devices.length - ios} Android"><b>${data.devices.length}</b> devices</span>`,
+    `<span class="stat" title="Summed memory footprint of every device"><b>${(total / 1024).toFixed(1)} GB</b> RAM</span>`,
+    diskTotal ? `<span class="stat" title="Summed size on disk"><b>${bytes(diskTotal)}</b> disk</span>` : "",
+    free ? `<span class="stat ${pressure}" title="macOS memory_pressure: free memory system-wide"><b>${free}%</b> host free</span>` : "",
+    `<span class="stat"><b>${agents}</b> agent session${agents === 1 ? "" : "s"}</span>`,
+    stock ? `<span class="stat" title="Booted without slimdev: full memory cost"><b>${stock}</b> stock</span>` : "",
+  ].join("");
+  $("#simslim").hidden = !data.simslimApp;
+}
+
+$("#simslim").onclick = async () => { try { await api("/api/simslim", {}); } catch (e) { toast(e.message); } };
+
+document.querySelectorAll("[data-up]").forEach((b) => b.onclick = async () => {
+  const kind = b.dataset.up;
+  const body = kind === "ios" ? { platform: "ios" } : { platform: "android", webview: kind === "android-webview" };
+  try { await api("/api/up", body); toast("Booting… it appears here once adb/simctl sees it"); } catch (e) { toast(e.message); }
+});
+$("#onlySlim").onchange = refresh;
+refresh();
+setInterval(refresh, 2500);
+</script>
+</body>
+</html>

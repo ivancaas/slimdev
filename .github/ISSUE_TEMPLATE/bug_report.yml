@@ -1,0 +1,38 @@
+name: Bug report
+description: Something slimdev did wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command you ran, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: slimdev doctor
+      description: Output of `slimdev --version` and `slimdev doctor`.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: For Android boot problems, the end of `$TMPDIR/slimdev/emulator-<port>.log`.
+      render: text
+  - type: input
+    id: mac
+    attributes:
+      label: Mac and macOS
+      placeholder: MacBook Pro M3, macOS 26.1
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent in use
+      multiple: true
+      options: [Claude Code, Cursor, Codex, Terminal only, Other]

@@ -1,0 +1,18 @@
+{
+  "name": "slimdev",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Low-memory iOS simulators and Android emulators, claimed per agent session, with a live dashboard.",
+  "type": "module",
+  "scripts": {
+    "build": "bun build --compile --minify --define SLIMDEV_VERSION=\"\\\"$npm_package_version\\\"\" --define SLIMDEV_SHA=\"\\\"$(git rev-parse --short HEAD)$(git diff --quiet HEAD || echo -dirty)\\\"\" src/main.ts --outfile dist/slimdev && rm -f .*.bun-build",
+    "test": "bun test",
+    "typecheck": "bunx tsc --noEmit",
+    "install:local": "./install.sh"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/bun": "^1.4.3",
+    "typescript": "^7.0.2"
+  }
+}
